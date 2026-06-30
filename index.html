@@ -483,6 +483,7 @@ function renderAnalysisPanel(){
     </div>
     ${result.total?`<div class="a-bars">${bars}</div><div>${cards}</div>${unclassifiedNote}
     <div class="analysis-actions">
+      <button class="a-export-btn" onclick="exportManagerReport()">📄 Export Word report</button>
       <button class="a-export-btn" onclick="exportAnalysisCSV()">⬇ Export analysis (CSV)</button>
       <button class="a-export-btn" onclick="copyAnalysisSummary()">⧉ Copy summary text</button>
     </div>`:`<div class="empty">No ${filterLabel(result.filter).toLowerCase()} reports to analyse</div>`}
@@ -502,6 +503,133 @@ function setAnalysisFilter(f){
 function csvField(s){
   s=String(s==null?'':s);
   return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+
+function drawAnalysisChartPNG(themes,total,filterLabelText){
+  const rows=themes.length;
+  const rowH=46,topPad=56,leftPad=270,rightPad=70,bottomPad=20;
+  const chartW=620;
+  const maxCount=Math.max(...themes.map(t=>t.count),1);
+  const canvas=document.createElement('canvas');
+  canvas.width=leftPad+chartW+rightPad;
+  canvas.height=topPad+rows*rowH+bottomPad;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#1a1d2e';
+  ctx.font='bold 18px Arial';
+  ctx.fillText(`Common risk themes across ${total} ${filterLabelText} snapshots`,leftPad,32);
+  themes.forEach((t,i)=>{
+    const y=topPad+i*rowH;
+    const barW=Math.round((t.count/maxCount)*chartW);
+    ctx.fillStyle='#4a5068';
+    ctx.font='13px Arial';
+    ctx.textAlign='right';
+    wrapCanvasText(ctx,t.label,leftPad-14,y+rowH/2,260,15);
+    ctx.fillStyle=t.color;
+    ctx.fillRect(leftPad,y+8,Math.max(barW,2),rowH-22);
+    ctx.fillStyle='#1a1d2e';
+    ctx.font='bold 14px Arial';
+    ctx.textAlign='left';
+    ctx.fillText(String(t.count),leftPad+barW+10,y+rowH/2+5);
+  });
+  return canvas.toDataURL('image/png');
+}
+
+function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight){
+  const words=text.split(' ');
+  let line='',lines=[];
+  words.forEach(w=>{
+    const test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=w;}
+    else line=test;
+  });
+  if(line)lines.push(line);
+  const startY=y-((lines.length-1)*lineHeight)/2;
+  lines.forEach((l,i)=>ctx.fillText(l,x,startY+i*lineHeight+5));
+}
+
+function exportManagerReport(){
+  const result=runAnalysis(analysisFilter);
+  if(!result.total){alert('No '+filterLabel(analysisFilter).toLowerCase()+' snapshots to report on.');return;}
+  const chartImg=drawAnalysisChartPNG(result.themes,result.total,filterLabel(result.filter).toLowerCase());
+  const dateStr=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+
+  const tableRows=result.themes.map(t=>`
+    <tr>
+      <td style="padding:8px 10px;border:1px solid #d8dce6;font-size:11pt;">${t.label}</td>
+      <td style="padding:8px 10px;border:1px solid #d8dce6;font-size:11pt;font-weight:bold;text-align:center;">${t.count}</td>
+      <td style="padding:8px 10px;border:1px solid #d8dce6;font-size:11pt;">${[...t.projects].join(', ')||'—'}</td>
+    </tr>`).join('');
+
+  const themeSections=result.themes.filter(t=>t.count>0).map(t=>{
+    const issueList=t.issues.map(i=>`${i.issueKey} (${i.project})`).join(', ');
+    return `
+    <h3 style="font-family:Arial;font-size:13pt;color:#1a1d2e;margin:18px 0 6px;">${t.label} — ${t.count} of ${result.total} ${filterLabel(result.filter).toLowerCase()} snapshots</h3>
+    <p style="font-family:Arial;font-size:11pt;color:#1a1d2e;line-height:1.5;margin:0 0 8px;">
+      Affects ${t.projects.size} project${t.projects.size!==1?'s':''}: ${[...t.projects].join(', ')}.
+    </p>
+    <p style="font-family:Arial;font-size:10pt;color:#5f5e5a;line-height:1.5;margin:0 0 8px;">
+      Flagged snapshots: ${issueList}
+    </p>`;
+  }).join('');
+
+  const unclassifiedSection=result.unclassified.length?`
+    <p style="font-family:Arial;font-size:10pt;color:#5f5e5a;font-style:italic;margin-top:14px;">
+      ${result.unclassified.length} snapshot${result.unclassified.length!==1?'s':''} didn't clearly match a recurring theme:
+      ${result.unclassified.map(u=>`${u.issueKey} (${u.project})`).join(', ')}.
+    </p>`:'';
+
+  const projectCount=new Set(result.themes.flatMap(t=>[...t.projects])).size;
+
+  const html=`<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>RAG Health Review — Risk Analysis</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+</head>
+<body style="margin:0;padding:0;">
+<div style="max-width:680px;margin:0 auto;padding:20px;">
+  <h1 style="font-family:Arial;font-size:22pt;color:#1a1d2e;margin:0 0 4px;">RAG Health Review — ${filterLabel(result.filter)} Risk Analysis</h1>
+  <p style="font-family:Arial;font-size:10pt;color:#5f5e5a;font-style:italic;margin:0 0 24px;">Studio production · generated ${dateStr} from ${filesLoaded.length} CSV export${filesLoaded.length!==1?'s':''}</p>
+
+  <h2 style="font-family:Arial;font-size:16pt;color:#1a1d2e;margin:20px 0 8px;">Summary</h2>
+  <p style="font-family:Arial;font-size:11pt;color:#1a1d2e;line-height:1.6;margin:0 0 16px;">
+    ${result.total} ${filterLabel(result.filter).toLowerCase()} snapshot${result.total!==1?'s':''} recorded across ${projectCount} project${projectCount!==1?'s':''}.
+    Reading the underlying client, team, and project commentary on each — rather than just the status colour —
+    ${result.themes.filter(t=>t.count>0).length} recurring risk themes account for the majority of them.
+    ${result.unclassified.length?`${result.unclassified.length} snapshot${result.unclassified.length!==1?'s':''} did not cleanly match a recurring theme and are listed separately below.`:''}
+  </p>
+
+  <h2 style="font-family:Arial;font-size:16pt;color:#1a1d2e;margin:20px 0 8px;">Risk themes at a glance</h2>
+  <img src="${chartImg}" style="width:100%;max-width:620px;display:block;margin:0 0 16px;" />
+
+  <table style="border-collapse:collapse;width:100%;margin-bottom:20px;">
+    <tr>
+      <th style="padding:8px 10px;border:1px solid #1a1d2e;background:#1e212e;color:#ffffff;font-family:Arial;font-size:11pt;text-align:left;">Theme</th>
+      <th style="padding:8px 10px;border:1px solid #1a1d2e;background:#1e212e;color:#ffffff;font-family:Arial;font-size:11pt;text-align:center;white-space:nowrap;">Snapshots</th>
+      <th style="padding:8px 10px;border:1px solid #1a1d2e;background:#1e212e;color:#ffffff;font-family:Arial;font-size:11pt;text-align:left;">Projects affected</th>
+    </tr>
+    ${tableRows}
+  </table>
+
+  <h2 style="font-family:Arial;font-size:16pt;color:#1a1d2e;margin:24px 0 8px;">Theme detail</h2>
+  ${themeSections}
+  ${unclassifiedSection}
+
+  <p style="font-family:Arial;font-size:9pt;color:#8890a8;font-style:italic;margin-top:30px;border-top:1px solid #d8dce6;padding-top:10px;">
+    Source: ${filesLoaded.join(', ')||'uploaded CSV export(s)'} · processed locally in your browser, no data transmitted externally
+  </p>
+</div>
+</body>
+</html>`;
+
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`rag-risk-report-${analysisFilter}-${new Date().toISOString().slice(0,10)}.doc`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function exportAnalysisCSV(){
