@@ -148,6 +148,36 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 .empty{text-align:center;padding:60px;color:var(--text3);font-family:var(--mono);font-size:13px}
 .footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;font-family:var(--mono);color:var(--text3)}
 
+/* Risk analysis panel */
+.analysis-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin-bottom:20px;box-shadow:var(--shadow)}
+.analysis-hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.analysis-title{font-size:15px;font-weight:600;color:var(--text)}
+.analysis-sub{font-size:12px;color:var(--text3);font-family:var(--mono);margin-top:2px}
+.analysis-filter{display:flex;gap:6px}
+.a-chip{font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--mono);font-weight:500;transition:all .15s}
+.a-chip.on{background:var(--accent-dim);color:var(--accent);border-color:var(--border2)}
+.a-bars{margin-bottom:18px}
+.a-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.a-bar-label{width:230px;flex-shrink:0;font-size:12px;color:var(--text2);text-align:right}
+.a-bar-track{flex:1;height:20px;background:var(--surface2);border-radius:4px;position:relative;overflow:hidden}
+.a-bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;transition:width .3s}
+.a-bar-count{font-size:11px;font-weight:700;font-family:var(--mono);color:var(--bg)}
+.a-bar-count.outside{color:var(--text2);padding-left:8px}
+.theme-card{border-top:1px solid var(--border);padding:14px 0}
+.theme-card:first-child{border-top:none;padding-top:0}
+.theme-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.theme-meta{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:8px}
+.theme-issue{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:var(--mono);color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:3px 9px;margin:2px 3px 2px 0}
+.theme-issue .proj{color:var(--text3)}
+.unclassified-note{font-size:12px;color:var(--text3);font-style:italic;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.analysis-actions{display:flex;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.a-export-btn{font-size:12px;padding:7px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);font-weight:500;transition:all .15s}
+.a-export-btn:hover{background:var(--surface3);color:var(--text)}
+
+@media print{
+  .analysis-filter,.analysis-actions{display:none!important}
+}
+
 @media print{
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   body{padding:16px 20px;max-width:none}
@@ -175,6 +205,7 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
     <h1 class="title">RAG <span>Health Timeline</span></h1>
   </div>
   <div class="header-actions">
+    <button class="pdf-btn" id="analyse-btn" onclick="toggleAnalysis()">◎ Analyse risks</button>
     <button class="pdf-btn" id="pdf-btn" onclick="exportPDF()">⬇ Export PDF</button>
     <button class="clear-btn" id="clear-btn" onclick="clearAll()">✕ Clear all data</button>
   </div>
@@ -205,6 +236,7 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 <div id="results" style="display:none">
   <div class="loaded-row" id="loaded-row"></div>
   <div class="summary-row" id="summary"></div>
+  <div class="analysis-panel" id="analysis-panel" style="display:none"></div>
   <div class="filter-row" id="filter-row"></div>
   <p class="sec-label" id="sec-label">All projects</p>
   <div id="proj-list"></div>
@@ -333,11 +365,190 @@ function fd(d){
   return d;
 }
 
+// --- Risk theme analysis ---------------------------------------------
+// Phrases are deliberately multi-word and sentiment-specific rather than
+// bare nouns like "client" or "director", which fire just as often on
+// neutral or positive sentences as on actual risk commentary.
+const THEMES=[
+  {key:'client_delay',label:'Client / stakeholder decision delays',color:'#fbbf24',
+   phrases:['lack of direction','lack of engagement','lack of communication','resistance to meet',
+     'delayed their decision','delayed decision','not aligned internally','internal discussion',
+     'client sign-off','signoff required','unresponsive','waiting on client']},
+  {key:'scope_ambiguity',label:'Scope or requirement ambiguity',color:'#4ade80',
+   phrases:['ambiguity','ambiguous','not clear','unclear','undefined','lacks clarity',
+     'still-evolving','evolving definition','needs to be clear','not enough granularity']},
+  {key:'resourcing_risk',label:'Key-person / resourcing dependency risk',color:'#fb923c',
+   phrases:['leaving the project','short notice','backfill','co-dev','handoff','out during',
+     'availability','staffing','unmanageable amount of work','resource requirements']},
+  {key:'platform_cert',label:'Platform / certification / technical risk',color:'#818cf8',
+   phrases:['lotcheck','certification','switch bug','perf issue','performance','waiver',
+     'platform support','bug burndown','technical issues']},
+  {key:'schedule_pressure',label:'Schedule / release timeline pressure',color:'#a78bfa',
+   phrases:['delays','delayed','at risk','risk for','blocker','blocked','behind schedule',
+     'slippage','pushed back']},
+  {key:'comms_morale',label:'Internal communication / team morale strain',color:'#f472b6',
+   phrases:['frustration','broken communication','shared frustration','stress','morale']},
+];
+
+let analysisOpen=false;
+let analysisFilter='amber';
+
+function entryText(e){
+  return [e.description,e.projectSummary,e.clientSummary,e.teamSummary].filter(Boolean).join(' ').toLowerCase();
+}
+
+function statusMatches(status,filter){
+  if(filter==='all')return true;
+  if(filter==='amber_red')return status==='amber'||status==='red';
+  return status===filter;
+}
+
+function runAnalysis(filter){
+  const matched=[];
+  Object.keys(allProjects).forEach(name=>{
+    allProjects[name].forEach(e=>{
+      if(statusMatches(e.status,filter))matched.push({...e,project:name});
+    });
+  });
+  const themeResults=THEMES.map(t=>({...t,count:0,projects:new Set(),issues:[]}));
+  const unclassified=[];
+  matched.forEach(e=>{
+    const text=entryText(e);
+    let any=false;
+    themeResults.forEach(t=>{
+      const hit=t.phrases.find(p=>text.includes(p));
+      if(hit){
+        any=true;
+        t.count++;
+        t.projects.add(e.project);
+        t.issues.push({issueKey:e.issueKey,project:e.project,phrase:hit});
+      }
+    });
+    if(!any)unclassified.push({issueKey:e.issueKey,project:e.project});
+  });
+  themeResults.sort((a,b)=>b.count-a.count);
+  return{total:matched.length,filter,themes:themeResults,unclassified};
+}
+
+function filterLabel(f){
+  return f==='amber'?'Amber':f==='red'?'Red':f==='amber_red'?'Amber + Red':'All';
+}
+
+function renderAnalysisPanel(){
+  const panel=document.getElementById('analysis-panel');
+  if(!analysisOpen){panel.style.display='none';return;}
+  panel.style.display='block';
+  const result=runAnalysis(analysisFilter);
+  const maxCount=Math.max(...result.themes.map(t=>t.count),1);
+
+  const filters=['amber','red','amber_red','all'].map(f=>
+    `<button class="a-chip${analysisFilter===f?' on':''}" onclick="setAnalysisFilter('${f}')">${filterLabel(f)}</button>`
+  ).join('');
+
+  const bars=result.themes.map(t=>{
+    const widthPct=Math.round((t.count/maxCount)*100);
+    const countInside=widthPct>18;
+    return `<div class="a-bar-row">
+      <div class="a-bar-label">${t.label}</div>
+      <div class="a-bar-track">
+        <div class="a-bar-fill" style="width:${widthPct}%;background:${t.color}">
+          ${countInside?`<span class="a-bar-count">${t.count}</span>`:''}
+        </div>
+        ${!countInside?`<span class="a-bar-count outside" style="position:absolute;left:${widthPct}%;top:50%;transform:translateY(-50%)">${t.count}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const cards=result.themes.filter(t=>t.count>0).map(t=>{
+    const issueChips=t.issues.map(i=>
+      `<span class="theme-issue">${i.issueKey} <span class="proj">· ${i.project}</span></span>`
+    ).join('');
+    return `<div class="theme-card">
+      <div class="theme-name">${t.label}</div>
+      <div class="theme-meta">${t.count} of ${result.total} ${filterLabel(result.filter).toLowerCase()} snapshots · ${t.projects.size} project${t.projects.size!==1?'s':''}</div>
+      <div>${issueChips}</div>
+    </div>`;
+  }).join('');
+
+  const unclassifiedNote=result.unclassified.length?
+    `<div class="unclassified-note">${result.unclassified.length} report${result.unclassified.length!==1?'s':''} didn't clearly match a recurring theme: ${result.unclassified.map(u=>`${u.issueKey} (${u.project})`).join(', ')}.</div>`:'';
+
+  panel.innerHTML=`
+    <div class="analysis-hdr">
+      <div>
+        <div class="analysis-title">Risk theme analysis</div>
+        <div class="analysis-sub">${result.total} ${filterLabel(result.filter).toLowerCase()} snapshot${result.total!==1?'s':''} across project history · processed locally, nothing leaves this browser</div>
+      </div>
+      <div class="analysis-filter">${filters}</div>
+    </div>
+    ${result.total?`<div class="a-bars">${bars}</div><div>${cards}</div>${unclassifiedNote}
+    <div class="analysis-actions">
+      <button class="a-export-btn" onclick="exportAnalysisCSV()">⬇ Export analysis (CSV)</button>
+      <button class="a-export-btn" onclick="copyAnalysisSummary()">⧉ Copy summary text</button>
+    </div>`:`<div class="empty">No ${filterLabel(result.filter).toLowerCase()} reports to analyse</div>`}
+  `;
+}
+
+function toggleAnalysis(){
+  analysisOpen=!analysisOpen;
+  renderAnalysisPanel();
+}
+
+function setAnalysisFilter(f){
+  analysisFilter=f;
+  renderAnalysisPanel();
+}
+
+function csvField(s){
+  s=String(s==null?'':s);
+  return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+
+function exportAnalysisCSV(){
+  const result=runAnalysis(analysisFilter);
+  const rows=[['theme','count','projects','issue_keys']];
+  result.themes.forEach(t=>{
+    rows.push([t.label,t.count,[...t.projects].join('; '),t.issues.map(i=>i.issueKey).join('; ')]);
+  });
+  if(result.unclassified.length){
+    rows.push(['Unclassified',result.unclassified.length,
+      [...new Set(result.unclassified.map(u=>u.project))].join('; '),
+      result.unclassified.map(u=>u.issueKey).join('; ')]);
+  }
+  const csv=rows.map(r=>r.map(csvField).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`rag-risk-analysis-${analysisFilter}-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function copyAnalysisSummary(){
+  const result=runAnalysis(analysisFilter);
+  const lines=[`Risk theme analysis — ${filterLabel(result.filter)} reports (${result.total} total)`,''];
+  result.themes.filter(t=>t.count>0).forEach(t=>{
+    lines.push(`${t.label}: ${t.count} reports across ${t.projects.size} project(s) — ${[...t.projects].join(', ')}`);
+  });
+  if(result.unclassified.length){
+    lines.push('',`Unclassified: ${result.unclassified.map(u=>`${u.issueKey} (${u.project})`).join(', ')}`);
+  }
+  const text=lines.join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).catch(()=>prompt('Copy summary:',text));
+  }else{
+    prompt('Copy summary:',text);
+  }
+}
+
 function clearAll(){
   allProjects={};openCards={};selectedSnap={};activeFilter='all';filesLoaded=[];
   document.getElementById('results').style.display='none';
   document.getElementById('clear-btn').style.display='none';
   document.getElementById('pdf-btn').style.display='none';
+  document.getElementById('analyse-btn').style.display='none';
+  document.getElementById('analysis-panel').style.display='none';
   document.getElementById('csv-input').value='';
   document.getElementById('footer-ts').textContent='No file loaded';
   hideTooltip();
@@ -360,6 +571,7 @@ function renderAll(){
   document.getElementById('footer-ts').textContent='Loaded: '+ts;
   document.getElementById('clear-btn').style.display='flex';
   document.getElementById('pdf-btn').style.display='flex';
+  document.getElementById('analyse-btn').style.display='flex';
   document.getElementById('results').style.display='block';
 
   // Loaded row
@@ -370,6 +582,7 @@ function renderAll(){
   buildSummary();
   buildFilters();
   renderProjects();
+  if(analysisOpen)renderAnalysisPanel();
 }
 
 function buildSummary(){
