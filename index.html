@@ -9,26 +9,29 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#f4f5f7;--surface:#ffffff;--surface2:#f8f9fb;--surface3:#eef0f4;
-  --border:#dde0e8;--border2:#c8ccd8;
-  --text:#1a1d2e;--text2:#4a5068;--text3:#8890a8;
-  --green:#1a7f45;--green-bg:#edf7f1;--green-border:#b7e2c8;
-  --amber:#92500a;--amber-bg:#fef6e8;--amber-border:#f5d5a0;
-  --red:#b91c1c;--red-bg:#fef2f2;--red-border:#fca5a5;
-  --accent:#3b5bdb;--accent-dim:#e8edfc;
+  --bg:#10121a;--surface:#191c27;--surface2:#1e212e;--surface3:#262a3a;
+  --border:#2c3042;--border2:#3c4158;
+  --text:#f3f4f8;--text2:#c2c6d6;--text3:#8b91a8;
+  --green:#4ade80;--green-bg:rgba(74,222,128,.14);--green-border:rgba(74,222,128,.38);
+  --amber:#fbbf24;--amber-bg:rgba(251,191,36,.14);--amber-border:rgba(251,191,36,.38);
+  --red:#f87171;--red-bg:rgba(248,113,113,.14);--red-border:rgba(248,113,113,.38);
+  --accent:#818cf8;--accent-dim:rgba(129,140,248,.14);
   --radius:10px;--font:'Syne',sans-serif;--mono:'DM Mono',monospace;
-  --shadow:0 1px 3px rgba(0,0,0,.08);--shadow-md:0 4px 12px rgba(0,0,0,.08);
+  --shadow:0 1px 3px rgba(0,0,0,.5);--shadow-md:0 8px 24px rgba(0,0,0,.6);
 }
-html,body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15.5px;min-height:100vh}
 body{padding:32px 36px;max-width:1040px;margin:0 auto}
 
 /* Header */
 .header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px}
 .header-left .eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;font-family:var(--mono)}
-.header-left .title{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.header-left .title{font-size:28px;font-weight:700;letter-spacing:-.02em}
 .header-left .title span{color:var(--accent)}
 .clear-btn{display:none;align-items:center;gap:7px;background:var(--red-bg);border:1px solid var(--red-border);color:var(--red);border-radius:8px;padding:9px 16px;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:600;transition:all .2s;box-shadow:var(--shadow)}
-.clear-btn:hover{background:#fee2e2}
+.clear-btn:hover{background:rgba(248,113,113,.22)}
+.header-actions{display:flex;gap:8px;align-items:center}
+.pdf-btn{display:none;align-items:center;gap:7px;background:var(--accent-dim);border:1px solid var(--border2);color:var(--accent);border-radius:8px;padding:9px 16px;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:600;transition:all .2s;box-shadow:var(--shadow)}
+.pdf-btn:hover{background:rgba(129,140,248,.24)}
 
 /* Upload */
 .upload-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:40px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:24px;position:relative;background:var(--surface);box-shadow:var(--shadow)}
@@ -40,7 +43,7 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 .steps-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
 .step-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;box-shadow:var(--shadow)}
 .step-num{font-size:11px;font-family:var(--mono);color:var(--accent);margin-bottom:5px;letter-spacing:.1em;font-weight:600}
-.step-text{font-size:13px;color:var(--text2);line-height:1.6}
+.step-text{font-size:14px;color:var(--text2);line-height:1.7}
 .step-text strong{color:var(--text)}
 
 /* Summary */
@@ -75,11 +78,12 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 .dot-g{background:var(--green);box-shadow:0 0 8px rgba(45,215,113,.5)}
 .dot-a{background:var(--amber);box-shadow:0 0 8px rgba(245,166,35,.5)}
 .dot-r{background:var(--red);box-shadow:0 0 8px rgba(240,74,74,.5)}
-.p-name{font-size:15px;font-weight:600;flex:1;letter-spacing:-.01em;color:var(--text)}
+.dot-x{background:var(--text3)}
+.p-name{font-size:16px;font-weight:600;flex:1;letter-spacing:-.01em;color:var(--text)}
 .p-driver{font-size:12px;color:var(--text3);font-family:var(--mono)}
 .p-snaps{font-size:11px;color:var(--text2);background:var(--surface3);padding:3px 10px;border-radius:20px;font-family:var(--mono);border:1px solid var(--border)}
 .p-status{font-size:12px;font-weight:600;font-family:var(--mono)}
-.ps-g{color:var(--green)}.ps-a{color:var(--amber)}.ps-r{color:var(--red)}
+.ps-g{color:var(--green)}.ps-a{color:var(--amber)}.ps-r{color:var(--red)}.ps-x{color:var(--text3)}
 .chev{font-size:16px;color:var(--text3);transition:transform .2s;margin-left:2px;line-height:1}
 .chev.open{transform:rotate(90deg)}
 
@@ -99,14 +103,14 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 .td-g{background:var(--green);box-shadow:0 0 8px rgba(26,127,69,.3)}
 .td-a{background:var(--amber);box-shadow:0 0 8px rgba(146,80,10,.3)}
 .td-r{background:var(--red);box-shadow:0 0 8px rgba(185,28,28,.3)}
-.tl-lbl{position:absolute;top:calc(50% + 14px);transform:translateX(-50%);font-size:10px;font-family:var(--mono);color:var(--text2);white-space:nowrap;text-align:center;line-height:1.3}
+.tl-lbl{position:absolute;top:calc(50% + 14px);transform:translateX(-50%);font-size:11px;font-family:var(--mono);color:var(--text2);white-space:nowrap;text-align:center;line-height:1.3}
 .tl-axis{display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--text3);margin-top:2px}
 
 /* Tooltip */
-.tooltip{position:fixed;background:#1a1d2e;border:1px solid #2e3448;border-radius:8px;padding:10px 13px;font-size:12px;color:#e8eaf0;pointer-events:none;z-index:100;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:260px;line-height:1.6}
-.tt-date{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:3px}
+.tooltip{position:fixed;background:#262a3a;border:1px solid #3c4158;border-radius:8px;padding:10px 13px;font-size:13px;color:#f3f4f8;pointer-events:none;z-index:100;display:none;box-shadow:0 8px 24px rgba(0,0,0,.55);max-width:260px;line-height:1.6}
+.tt-date{font-family:var(--mono);font-size:11px;color:var(--text3);margin-bottom:3px}
 .tt-status{font-weight:600;margin-bottom:4px}
-.tt-note{font-size:10px;color:var(--text2)}
+.tt-note{font-size:12px;color:var(--text2)}
 
 /* History chips */
 .chip-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
@@ -121,9 +125,9 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 /* Detail grid */
 .detail-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
 .d-field{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 13px;box-shadow:var(--shadow)}
-.d-label{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;font-family:var(--mono);font-weight:600}
-.d-value{font-size:13px;color:var(--text);line-height:1.5}
-.d-mono{font-family:var(--mono);font-size:12px}
+.d-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;font-family:var(--mono);font-weight:600}
+.d-value{font-size:14px;color:var(--text);line-height:1.6}
+.d-mono{font-family:var(--mono);font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:600;font-family:var(--mono)}
 .pl-g{background:var(--green-bg);color:var(--green)}
 .pl-a{background:var(--amber-bg);color:var(--amber)}
@@ -133,7 +137,7 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 .snapshot-detail{background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:14px 16px;margin-top:14px;display:none;box-shadow:var(--shadow-md)}
 .snap-title{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:var(--mono);font-weight:600}
 .snap-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
-.snap-desc{font-size:13px;color:var(--text2);line-height:1.8;white-space:pre-wrap;word-break:break-word;margin-top:8px;border-top:1px solid var(--border);padding-top:10px}
+.snap-desc{font-size:14px;color:var(--text2);line-height:1.85;white-space:pre-wrap;word-break:break-word;margin-top:8px;border-top:1px solid var(--border);padding-top:10px}
 
 /* Loaded badge */
 .loaded-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
@@ -143,6 +147,18 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
 
 .empty{text-align:center;padding:60px;color:var(--text3);font-family:var(--mono);font-size:13px}
 .footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;font-family:var(--mono);color:var(--text3)}
+
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+  body{padding:16px 20px;max-width:none}
+  .steps-row,.upload-zone,.header-actions,.filter-row,.footer{display:none!important}
+  .chev{display:none!important}
+  .proj-hdr{cursor:default}
+  .proj-card{break-inside:avoid;page-break-inside:avoid;box-shadow:none;margin-bottom:14px}
+  .proj-card:hover{border-color:var(--border)}
+  .tooltip{display:none!important}
+  .tl-dot:hover{transform:none}
+}
 </style>
 </head>
 <body>
@@ -158,7 +174,10 @@ body{padding:32px 36px;max-width:1040px;margin:0 auto}
     <p class="eyebrow">Studio production · audit trail</p>
     <h1 class="title">RAG <span>Health Timeline</span></h1>
   </div>
-  <button class="clear-btn" id="clear-btn" onclick="clearAll()">✕ Clear all data</button>
+  <div class="header-actions">
+    <button class="pdf-btn" id="pdf-btn" onclick="exportPDF()">⬇ Export PDF</button>
+    <button class="clear-btn" id="clear-btn" onclick="clearAll()">✕ Clear all data</button>
+  </div>
 </div>
 
 <div class="steps-row">
@@ -253,7 +272,8 @@ function parseCSV(raw,filename){
     const name=parentSummary||(summary.replace(/\s+RAG$/i,'').trim())||summary;
 
     const entry={
-      status:norm(g(r,'Status')),
+      status:norm(g(r,'Custom field (Project State)')),
+      jiraStatus:g(r,'Status'),
       date:g(r,'Created'),
       driver:g(r,'Custom field (Driver)'),
       clientState:norm(g(r,'Custom field (Client State)')),
@@ -284,13 +304,32 @@ function norm(s){
   if(s.includes('🔴')||/red/i.test(s))return 'red';
   return 'unknown';
 }
+
+// Jira CSV exports dates as "DD/Mon/YY h:mm AM/PM" (e.g. "20/May/26 1:04 PM").
+// This is NOT ISO 8601, so new Date(string) on it is implementation-defined —
+// Chrome/V8 happens to parse it, but Firefox/Safari can silently return
+// Invalid Date, breaking every position/sort calculation in the timeline.
+// Parse it explicitly so behaviour is identical in every browser.
+const JIRA_MONTHS={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+function parseJiraDate(str){
+  if(!str)return null;
+  const m=String(str).trim().match(/^(\d{1,2})\/(\w{3})\/(\d{2,4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if(!m)return null;
+  const[,day,mon,yr,hh,mm,ap]=m;
+  const monIdx=JIRA_MONTHS[mon.charAt(0).toUpperCase()+mon.slice(1,3).toLowerCase()];
+  if(monIdx===undefined)return null;
+  let year=parseInt(yr,10);if(year<100)year+=2000;
+  let hour=parseInt(hh,10)%12;
+  if(/pm/i.test(ap))hour+=12;
+  return new Date(year,monIdx,parseInt(day,10),hour,parseInt(mm,10));
+}
 function sc(s){return s==='green'?'g':s==='amber'?'a':s==='red'?'r':'x'}
-function em(s){return s==='green'?'🟢':s==='amber'?'🟡':'🔴'}
+function em(s){return s==='green'?'🟢':s==='amber'?'🟡':s==='red'?'🔴':'⚪'}
 function lb(s){return s==='green'?'Green':s==='amber'?'Amber':s==='red'?'Red':'—'}
 function fd(d){
   if(!d)return '—';
-  const p=new Date(d);
-  if(!isNaN(p))return p.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
+  const p=parseJiraDate(d);
+  if(p&&!isNaN(p))return p.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
   return d;
 }
 
@@ -298,19 +337,29 @@ function clearAll(){
   allProjects={};openCards={};selectedSnap={};activeFilter='all';filesLoaded=[];
   document.getElementById('results').style.display='none';
   document.getElementById('clear-btn').style.display='none';
+  document.getElementById('pdf-btn').style.display='none';
   document.getElementById('csv-input').value='';
   document.getElementById('footer-ts').textContent='No file loaded';
   hideTooltip();
 }
 
+function exportPDF(){
+  const names=Object.keys(allProjects);
+  if(!names.length)return;
+  names.forEach(n=>openCards[n]=true);
+  renderProjects();
+  window.print();
+}
+
 function renderAll(){
   const names=Object.keys(allProjects);
   if(!names.length)return;
-  names.forEach(n=>allProjects[n].sort((a,b)=>new Date(a.date)-new Date(b.date)));
+  names.forEach(n=>allProjects[n].sort((a,b)=>parseJiraDate(a.date)-parseJiraDate(b.date)));
 
   const ts=new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   document.getElementById('footer-ts').textContent='Loaded: '+ts;
   document.getElementById('clear-btn').style.display='flex';
+  document.getElementById('pdf-btn').style.display='flex';
   document.getElementById('results').style.display='block';
 
   // Loaded row
@@ -384,14 +433,15 @@ function buildTimeline(name,entries){
   // Pad 6% on each side so dots don't sit on the very edge
   const PAD=6;
   const SPAN=88; // usable width %
-  const dates=entries.map(e=>new Date(e.date).getTime());
+  const dates=entries.map(e=>parseJiraDate(e.date)?.getTime()).filter(t=>!isNaN(t));
   const minD=Math.min(...dates);
   const maxD=Math.max(...dates);
   const range=maxD-minD||1;
 
   const pctFor=(e)=>{
     if(n===1)return 50;
-    const t=new Date(e.date).getTime();
+    const t=parseJiraDate(e.date)?.getTime();
+    if(isNaN(t))return 50;
     return Math.round(PAD+((t-minD)/range)*SPAN);
   };
 
